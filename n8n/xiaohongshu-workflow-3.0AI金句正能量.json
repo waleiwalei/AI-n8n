@@ -1,0 +1,132 @@
+{
+  "name": "小红书每日花语-3.0正能量版",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "trigger-node",
+      "name": "每日8点触发",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ========== 使用AI生成正能量金句 ==========\n\n// 随机主题，让每天的金句更有变化\nconst themes = [\n  '关于梦想与希望',\n  '关于爱与温暖',\n  '关于努力与坚持',\n  '关于成长与改变',\n  '关于时光与珍惜',\n  '关于勇气与力量',\n  '关于生活与美好',\n  '关于心态与从容',\n  '关于自我与独立',\n  '关于友情与陪伴',\n  '关于简单与幸福',\n  '关于青春与热血'\n];\n\nconst randomTheme = themes[Math.floor(Math.random() * themes.length)];\n\n// 构建AI提示词\nconst aiPrompt = `请生成一句${randomTheme}的正能量名言金句，要求：\n1. 内容温暖治愈、积极向上\n2. 字数控制在30-50字之间\n3. 必须是真实存在的名人名言或经典书籍语录\n4. 请按以下JSON格式返回（只返回JSON，不要其他内容）：\n{\"quote\":\"金句内容\",\"author\":\"作者名\",\"source\":\"出处（书名/演讲等）\"}\n\n示例：\n{\"quote\":\"生活不是等待风暴过去，而是学会在雨中翩翩起舞。\",\"author\":\"维维安·格林\",\"source\":\"\"}`;\n\n// 调用Pollinations.ai文本生成API\nconst encodedPrompt = encodeURIComponent(aiPrompt);\nconst aiUrl = `https://text.pollinations.ai/${encodedPrompt}`;\n\nlet quote = '';\nlet author = '';\nlet source = '';\n\ntry {\n  const response = await fetch(aiUrl);\n  const text = await response.text();\n  \n  // 尝试解析JSON\n  const jsonMatch = text.match(/\\{[^}]+\\}/);\n  if (jsonMatch) {\n    const data = JSON.parse(jsonMatch[0]);\n    quote = data.quote || '';\n    author = data.author || '';\n    source = data.source || '';\n  }\n} catch (e) {\n  // 解析失败\n}\n\n// 备用句子库（如果AI生成失败）\nconst backupQuotes = [\n  { quote: '生活不是等待风暴过去，而是学会在雨中翩翩起舞。人生最美的风景，是内心的淡定与从容。', author: '维维安·格林', source: '' },\n  { quote: '你要悄悄拔尖，然后惊艳所有人。别人的目光不重要，你开心就好。', author: '佚名', source: '' },\n  { quote: '星光不负赶路人，时光不负有心人。所有的努力都不会被辜负，你只管前行。', author: '佚名', source: '' },\n  { quote: '愿你眼里有光，心中有爱，脚下有远方。无论何时，都保持对生活的热爱。', author: '佚名', source: '' },\n  { quote: '把期望降低，把依赖变少，你会过得很好。学会和自己相处，是一生的修行。', author: '佚名', source: '' },\n  { quote: '慢慢来，谁还没有一个努力的过程。不要着急，最好的总会在最不经意的时候出现。', author: '泰戈尔', source: '飞鸟集' },\n  { quote: '生活明朗，万物可爱，人间值得，未来可期。愿你历尽千帆，归来仍是少年。', author: '佚名', source: '' },\n  { quote: '你若盛开，蝴蝶自来；你若精彩，天自安排。做最好的自己，一切都会好的。', author: '佚名', source: '' },\n  { quote: '每一个不曾起舞的日子，都是对生命的辜负。所以，今天也要元气满满地生活。', author: '尼采', source: '查拉图斯特拉如是说' },\n  { quote: '世界上只有一种真正的英雄主义，那就是认清生活的真相后依然热爱生活。', author: '罗曼·罗兰', source: '米开朗琪罗传' },\n  { quote: '温柔且坚定，清醒且独立。做一个内心强大的人，不被外界轻易左右。', author: '佚名', source: '' },\n  { quote: '种一棵树最好的时间是十年前，其次是现在。任何时候开始都不算晚。', author: '非洲谚语', source: '' },\n  { quote: '当你穿过了暴风雨，你就不再是原来那个人了。这就是暴风雨的意义。', author: '村上春树', source: '海边的卡夫卡' },\n  { quote: '人生没有白走的路，每一步都算数。所以不要害怕犯错，勇敢往前走。', author: '佚名', source: '' },\n  { quote: '向日葵告诉我，只要面对着阳光努力向上，日子就会变得单纯而美好。', author: '几米', source: '向日葵' }\n];\n\n// 如果AI生成失败或内容不合适，使用备用\nif (!quote || quote.length < 10 || quote.length > 80) {\n  const backup = backupQuotes[Math.floor(Math.random() * backupQuotes.length)];\n  quote = backup.quote;\n  author = backup.author;\n  source = backup.source;\n}\n\n// 日期信息\nconst today = new Date();\nconst dateStr = today.toLocaleDateString('zh-CN');\nconst weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];\nconst weekday = weekdays[today.getDay()];\nconst month = today.getMonth() + 1;\nconst day = today.getDate();\n\n// 生成标题\nconst titleTemplates = [\n  `${month}月${day}日｜送给努力生活的你`,\n  `${weekday}の治愈｜今天也要加油鸭`,\n  `每日一句｜愿你被世界温柔以待`,\n  `${month}.${day}｜今日份的小确幸`,\n  `治愈系｜送给疲惫的你`,\n  `${month}月${day}日｜你值得被爱`,\n  `每日花语｜今天也是元气满满的一天`,\n  `${weekday}分享｜藏在心底的温柔`,\n  `日签｜${month}月${day}日の能量`,\n  `早安｜愿你一切都好`,\n  `${month}.${day}｜给自己一个微笑`,\n  `治愈时刻｜慢慢来比较快`,\n  `${weekday}物语｜美好如期而至`\n];\n\nlet postTitle = '';\nif (quote.includes('梦') || quote.includes('希望') || quote.includes('未来')) {\n  postTitle = `${month}月${day}日｜追梦的你最闪亮`;\n} else if (quote.includes('爱') || quote.includes('心') || quote.includes('温暖')) {\n  postTitle = `${weekday}の治愈｜爱与被爱都是幸福`;\n} else if (quote.includes('努力') || quote.includes('坚持')) {\n  postTitle = `${month}.${day}｜送给努力的你`;\n} else if (quote.includes('快乐') || quote.includes('幸福')) {\n  postTitle = `每日花语｜今天也要开心哦`;\n} else if (quote.includes('星') || quote.includes('光') || quote.includes('阳光')) {\n  postTitle = `${month}.${day}｜愿你眼里有光`;\n} else if (quote.includes('花') || quote.includes('春') || quote.includes('盛开')) {\n  postTitle = `${weekday}物语｜愿你如花绽放`;\n} else if (quote.includes('时') || quote.includes('岁月')) {\n  postTitle = `${month}月${day}日｜时光不负有心人`;\n} else {\n  postTitle = titleTemplates[Math.floor(Math.random() * titleTemplates.length)];\n}\n\n// 图片元素\nlet mood = 'warm';\nlet timeOfDay = 'morning';\nlet elements = [];\n\nif (quote.includes('梦') || quote.includes('希望') || quote.includes('星')) {\n  mood = 'dreamy';\n  elements.push('stars', 'clouds', 'rainbow', 'sparkles');\n} else if (quote.includes('爱') || quote.includes('心') || quote.includes('温暖')) {\n  mood = 'loving';\n  elements.push('hearts', 'pink flowers', 'butterflies');\n} else if (quote.includes('书') || quote.includes('读')) {\n  mood = 'intellectual';\n  elements.push('books', 'glasses', 'cozy library');\n} else if (quote.includes('阳光') || quote.includes('光') || quote.includes('快乐')) {\n  mood = 'cheerful';\n  elements.push('sunshine', 'sunflowers', 'blue sky');\n} else if (quote.includes('风') || quote.includes('自由') || quote.includes('远方')) {\n  mood = 'free';\n  elements.push('wind', 'leaves', 'open field');\n} else if (quote.includes('夜') || quote.includes('月')) {\n  mood = 'peaceful';\n  timeOfDay = 'night';\n  elements.push('moon', 'stars', 'fireflies');\n} else if (quote.includes('花') || quote.includes('春') || quote.includes('向日葵')) {\n  mood = 'beautiful';\n  elements.push('cherry blossoms', 'petals', 'garden', 'sunflowers');\n} else {\n  elements.push('flowers', 'grass', 'butterflies', 'soft clouds');\n}\n\nconst shuffledElements = elements.sort(() => Math.random() - 0.5);\nconst selectedElements = shuffledElements.slice(0, 3).join(', ');\n\nconst accessories = ['red scarf', 'cute bow tie', 'flower crown', 'tiny hat', 'bandana'];\nconst randomAccessory = accessories[Math.floor(Math.random() * accessories.length)];\n\nconst actions = ['sitting happily', 'looking up with sparkling eyes', 'tilting head cutely', 'smiling warmly', 'wagging tail'];\nconst randomAction = actions[Math.floor(Math.random() * actions.length)];\n\nconst timeAtmosphere = {\n  'morning': 'soft morning light, golden hour',\n  'night': 'moonlit scene, soft blue tones, magical atmosphere'\n};\n\nconst imagePrompt = `Cute cartoon golden retriever puppy, ${randomAction}, wearing ${randomAccessory}, with ${selectedElements}, ${timeAtmosphere[timeOfDay] || timeAtmosphere['morning']}, kawaii style, children's book illustration, warm pastel colors, ${mood} mood, soft lighting, high quality digital art, adorable expression, fluffy fur, big sparkling eyes`;\n\nconst encodedImagePrompt = encodeURIComponent(imagePrompt);\nconst seed = Math.floor(Math.random() * 1000000);\nconst imageUrl = `https://image.pollinations.ai/prompt/${encodedImagePrompt}?width=1024&height=1024&nologo=true&seed=${seed}`;\n\n// 构建出处文本\nlet sourceText = '';\nif (author) {\n  sourceText = `—— ${author}`;\n  if (source) {\n    sourceText += ` 《${source}》`;\n  }\n}\n\n// 小红书文案\nconst xiaohongshuContent = `${postTitle}\\n\\n🐕 快乐小狗的每日花语\\n\\n✨ ${quote}\\n\\n${sourceText}\\n\\n💝 今天也要做一只快乐的小狗哦~\\n让温暖和治愈陪伴你的每一天\\n\\n#每日一句 #正能量 #治愈系 #快乐小狗 #名人名言 \\n#成长语录 #温暖治愈 #插画 #萌宠 #阅读`;\n\nconst emailSubject = `🐕 小红书今日素材 - ${postTitle}`;\n\nconst emailBody = `<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f5f5; padding: 20px; }\n  .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }\n  .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }\n  .content { padding: 30px; }\n  .title-box { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); padding: 15px 20px; border-radius: 10px; margin: 20px 0; text-align: center; }\n  .title-text { font-size: 20px; font-weight: bold; color: #333; margin: 0; }\n  .quote-box { background: #f8f9fa; border-left: 4px solid #667eea; padding: 20px; margin: 20px 0; border-radius: 5px; }\n  .quote-text { font-size: 18px; line-height: 1.8; color: #333; margin-bottom: 15px; }\n  .quote-source { text-align: right; font-style: italic; color: #666; font-size: 14px; }\n  .copy-section { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 3px solid #4caf50; padding: 25px; border-radius: 15px; margin: 25px 0; }\n  .copy-title { background: #4caf50; color: white; padding: 10px 20px; border-radius: 20px; display: inline-block; margin-bottom: 15px; font-weight: bold; }\n  .copy-content { background: white; padding: 20px; border-radius: 10px; font-size: 15px; line-height: 1.8; color: #333; user-select: all; cursor: text; }\n  .copy-hint { text-align: center; color: #666; font-size: 13px; margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 5px; }\n  .image-section { background: #e3f2fd; border: 2px solid #2196f3; padding: 20px; border-radius: 10px; margin: 20px 0; text-align: center; }\n  .tips { background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; }\n  .footer { text-align: center; color: #999; padding: 20px; font-size: 12px; }\n  .btn { display: inline-block; padding: 12px 25px; background: #667eea; color: white; text-decoration: none; border-radius: 25px; margin: 5px; font-weight: bold; }\n  .ai-badge { background: #9c27b0; color: white; padding: 3px 10px; border-radius: 10px; font-size: 12px; margin-left: 10px; }\n</style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"header\">\n      <h1>🐕 快乐小狗的每日花语</h1>\n      <p>${dateStr} ${weekday}</p>\n    </div>\n    <div class=\"content\">\n      <div class=\"title-box\">\n        <p class=\"title-text\">📌 今日标题：${postTitle}</p>\n      </div>\n      \n      <div class=\"quote-box\">\n        <h3>📖 今日金句 <span class=\"ai-badge\">AI精选</span></h3>\n        <p class=\"quote-text\">${quote}</p>\n        <p class=\"quote-source\">${sourceText || '—— 佚名'}</p>\n      </div>\n      \n      <div class=\"copy-section\">\n        <div class=\"copy-title\">📝 小红书文案（带标题）</div>\n        <div class=\"copy-content\">${xiaohongshuContent.replace(/\\n/g, '<br>')}</div>\n        <div class=\"copy-hint\">💡 <strong>复制方法：</strong>三击上方文字可全选，或按 Ctrl+A 全选后 Ctrl+C 复制</div>\n      </div>\n      \n      <div class=\"image-section\">\n        <h3>🖼️ 今日插画</h3>\n        <p>🎨 图片情感：<strong>${mood}</strong> | 🌸 元素：${selectedElements}</p>\n        <p style=\"margin: 15px 0;\">\n          <a href=\"${imageUrl}\" class=\"btn\" target=\"_blank\" download>📥 下载图片</a>\n        </p>\n        <p style=\"font-size: 12px; color: #666;\">图片也已作为附件发送，可直接保存附件</p>\n      </div>\n      \n      <div class=\"tips\">\n        <h3>💡 发布建议</h3>\n        <ul>\n          <li>🕐 最佳发布时间：7-9点、12-14点、19-23点</li>\n          <li>📌 标题是小红书笔记的第一行文字</li>\n          <li>📎 图片已附在邮件附件中，可直接保存</li>\n          <li>💬 记得与粉丝互动提高活跃度</li>\n        </ul>\n      </div>\n    </div>\n    <div class=\"footer\">\n      <p>由n8n自动生成 | 愿你今天也充满快乐 ✨</p>\n      <p style=\"font-size: 10px; color: #ccc;\">v3.0 AI正能量版</p>\n    </div>\n  </div>\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    quote, author, source, sourceText, postTitle, mood,\n    elements: selectedElements, imagePrompt, imageUrl, xiaohongshuContent,\n    date: dateStr, weekday, title: `快乐小狗日记_${dateStr}_${weekday}`,\n    seed, emailSubject, emailBody, theme: randomTheme\n  }\n}];"
+      },
+      "id": "process-node",
+      "name": "AI生成正能量金句",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.imageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          }
+        }
+      },
+      "id": "image-node",
+      "name": "生成AI图片（免费）",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [650, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const previousData = $('AI生成正能量金句').first().json;\nreturn {\n  json: { ...previousData },\n  binary: $input.item.binary\n};"
+      },
+      "id": "merge-data-node",
+      "name": "合并数据",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "18201143382@163.com",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailBody }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "gmail-send-node",
+      "name": "Gmail发送邮件",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1050, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-credentials",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "每日8点触发": {
+      "main": [
+        [{ "node": "AI生成正能量金句", "type": "main", "index": 0 }]
+      ]
+    },
+    "AI生成正能量金句": {
+      "main": [
+        [{ "node": "生成AI图片（免费）", "type": "main", "index": 0 }]
+      ]
+    },
+    "生成AI图片（免费）": {
+      "main": [
+        [{ "node": "合并数据", "type": "main", "index": 0 }]
+      ]
+    },
+    "合并数据": {
+      "main": [
+        [{ "node": "Gmail发送邮件", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Shanghai",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "tags": [],
+  "triggerCount": 1
+}

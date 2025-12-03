@@ -1,0 +1,180 @@
+{
+  "name": "小红书每日花语-免费版",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "trigger-node",
+      "name": "每日8点触发",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://v1.hitokoto.cn/?c=d&c=i&c=k&encode=json",
+        "options": {}
+      },
+      "id": "quote-node",
+      "name": "获取今日金句",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 提取金句内容\nconst quote = $input.item.json.hitokoto || '每一个不曾起舞的日子，都是对生命的辜负';\nconst from = $input.item.json.from || '未知';\nconst author = $input.item.json.from_who || '';\n\n// 获取日期信息\nconst today = new Date();\nconst dateStr = today.toLocaleDateString('zh-CN');\nconst weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];\nconst weekday = weekdays[today.getDay()];\n\n// ========== 丰富的场景和元素库 ==========\n\n// 根据金句内容分析情感和主题\nlet mood = 'warm';\nlet timeOfDay = 'morning';\nlet elements = [];\n\n// 情感分析\nif (quote.includes('梦') || quote.includes('希望') || quote.includes('未来') || quote.includes('星')) {\n  mood = 'dreamy';\n  elements.push('stars', 'clouds', 'rainbow', 'sparkles');\n} else if (quote.includes('爱') || quote.includes('心') || quote.includes('温暖') || quote.includes('幸福')) {\n  mood = 'loving';\n  elements.push('hearts', 'pink flowers', 'butterflies');\n} else if (quote.includes('书') || quote.includes('读') || quote.includes('知识') || quote.includes('学')) {\n  mood = 'intellectual';\n  elements.push('books', 'glasses', 'cozy library', 'warm lamp');\n} else if (quote.includes('阳光') || quote.includes('光') || quote.includes('明') || quote.includes('快乐')) {\n  mood = 'cheerful';\n  elements.push('sunshine', 'sunflowers', 'blue sky');\n} else if (quote.includes('雨') || quote.includes('泪') || quote.includes('思') || quote.includes('念')) {\n  mood = 'melancholy';\n  elements.push('rain', 'umbrella', 'window', 'tea cup');\n} else if (quote.includes('风') || quote.includes('自由') || quote.includes('飞') || quote.includes('远方')) {\n  mood = 'free';\n  elements.push('wind', 'leaves', 'open field', 'kite');\n} else if (quote.includes('夜') || quote.includes('月') || quote.includes('静')) {\n  mood = 'peaceful';\n  timeOfDay = 'night';\n  elements.push('moon', 'stars', 'fireflies', 'lantern');\n} else if (quote.includes('花') || quote.includes('春') || quote.includes('美')) {\n  mood = 'beautiful';\n  elements.push('cherry blossoms', 'petals', 'garden');\n} else if (quote.includes('秋') || quote.includes('落叶') || quote.includes('收获')) {\n  mood = 'nostalgic';\n  elements.push('maple leaves', 'warm colors', 'harvest');\n} else if (quote.includes('冬') || quote.includes('雪') || quote.includes('冷')) {\n  mood = 'cozy';\n  elements.push('snow', 'scarf', 'warm drink', 'fireplace');\n} else {\n  elements.push('flowers', 'grass', 'butterflies', 'soft clouds');\n}\n\n// 随机选择2-3个元素\nconst shuffledElements = elements.sort(() => Math.random() - 0.5);\nconst selectedElements = shuffledElements.slice(0, Math.min(3, shuffledElements.length)).join(', ');\n\n// 随机配饰\nconst accessories = ['red scarf', 'cute bow tie', 'flower crown', 'tiny hat', 'bandana', 'ribbon collar'];\nconst randomAccessory = accessories[Math.floor(Math.random() * accessories.length)];\n\n// 随机动作\nconst actions = ['sitting happily', 'looking up with sparkling eyes', 'tilting head cutely', 'smiling warmly', 'wagging tail', 'holding a flower'];\nconst randomAction = actions[Math.floor(Math.random() * actions.length)];\n\n// 时间氛围\nconst timeAtmosphere = {\n  'morning': 'soft morning light, golden hour',\n  'afternoon': 'bright daylight, cheerful atmosphere',\n  'evening': 'warm sunset glow, orange and pink sky',\n  'night': 'moonlit scene, soft blue tones, magical atmosphere'\n};\n\n// 构建丰富的提示词\nconst imagePrompt = `Cute cartoon golden retriever puppy, ${randomAction}, wearing ${randomAccessory}, with ${selectedElements}, ${timeAtmosphere[timeOfDay]}, kawaii style, children's book illustration, warm pastel colors, ${mood} mood, soft lighting, high quality digital art, adorable expression, fluffy fur, big sparkling eyes`;\n\n// 对提示词进行URL编码\nconst encodedPrompt = encodeURIComponent(imagePrompt);\n\n// 生成随机种子\nconst seed = Math.floor(Math.random() * 1000000);\n\n// 构建完整的图片URL\nconst imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&nologo=true&seed=${seed}`;\n\n// 生成小红书文案\nconst xiaohongshuContent = `🐕 快乐小狗的每日花语 ${dateStr}\\n\\n✨ ${quote}\\n\\n${author ? '—— ' + author : ''} ${from ? '《' + from + '》' : ''}\\n\\n💝 今天也要做一只快乐的小狗哦~\\n让温暖和治愈陪伴你的每一天\\n\\n#每日一句 #正能量 #治愈系 #快乐小狗 #书摘 \\n#成长语录 #温暖治愈 #插画 #萌宠 #阅读`;\n\n// 生成邮件主题\nconst emailSubject = `🐕 小红书今日素材 - 快乐小狗日记_${dateStr}_${weekday}`;\n\n// 生成简洁的邮件正文HTML（优化复制体验）\nconst emailBody = `<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f5f5; padding: 20px; }\n  .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }\n  .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }\n  .content { padding: 30px; }\n  .quote-box { background: #f8f9fa; border-left: 4px solid #667eea; padding: 20px; margin: 20px 0; border-radius: 5px; }\n  .copy-section { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border: 3px solid #4caf50; padding: 25px; border-radius: 15px; margin: 25px 0; }\n  .copy-title { background: #4caf50; color: white; padding: 10px 20px; border-radius: 20px; display: inline-block; margin-bottom: 15px; font-weight: bold; }\n  .copy-content { background: white; padding: 20px; border-radius: 10px; font-size: 15px; line-height: 1.8; color: #333; user-select: all; cursor: text; }\n  .copy-hint { text-align: center; color: #666; font-size: 13px; margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 5px; }\n  .image-section { background: #e3f2fd; border: 2px solid #2196f3; padding: 20px; border-radius: 10px; margin: 20px 0; text-align: center; }\n  .tips { background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; }\n  .footer { text-align: center; color: #999; padding: 20px; font-size: 12px; }\n  .btn { display: inline-block; padding: 12px 25px; background: #667eea; color: white; text-decoration: none; border-radius: 25px; margin: 5px; font-weight: bold; }\n  .btn:hover { background: #5a6fd6; }\n  .btn-green { background: #4caf50; }\n  .btn-green:hover { background: #43a047; }\n</style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"header\">\n      <h1>🐕 快乐小狗的每日花语</h1>\n      <p>${dateStr} ${weekday}</p>\n    </div>\n    <div class=\"content\">\n      <div class=\"quote-box\">\n        <h3>📖 今日金句</h3>\n        <p style=\"font-size: 18px; line-height: 1.6;\">${quote}</p>\n        <p style=\"text-align: right; font-style: italic; color: #666;\">${author ? '—— ' + author : ''} ${from ? '《' + from + '》' : ''}</p>\n      </div>\n      \n      <div class=\"copy-section\">\n        <div class=\"copy-title\">📝 小红书文案</div>\n        <div class=\"copy-content\">${xiaohongshuContent.replace(/\\n/g, '<br>')}</div>\n        <div class=\"copy-hint\">💡 <strong>复制方法：</strong>三击上方文字可全选，或按 Ctrl+A 全选后 Ctrl+C 复制</div>\n      </div>\n      \n      <div class=\"image-section\">\n        <h3>🖼️ 今日插画</h3>\n        <p>🎨 图片情感：<strong>${mood}</strong> | 🌸 元素：${selectedElements}</p>\n        <p style=\"margin: 15px 0;\">\n          <a href=\"${imageUrl}\" class=\"btn\" target=\"_blank\" download>📥 下载图片</a>\n        </p>\n        <p style=\"font-size: 12px; color: #666;\">图片也已作为附件发送，可直接保存附件</p>\n      </div>\n      \n      <div class=\"tips\">\n        <h3>💡 发布建议</h3>\n        <ul>\n          <li>🕐 最佳发布时间：7-9点、12-14点、19-23点</li>\n          <li>📎 图片已附在邮件附件中，可直接保存</li>\n          <li>💬 记得与粉丝互动提高活跃度</li>\n        </ul>\n      </div>\n    </div>\n    <div class=\"footer\">\n      <p>由n8n自动生成 | 愿你今天也充满快乐 ✨</p>\n    </div>\n  </div>\n</body>\n</html>`;\n\n// 返回所有数据\nreturn {\n  quote: quote,\n  from: from,\n  author: author,\n  mood: mood,\n  elements: selectedElements,\n  imagePrompt: imagePrompt,\n  imageUrl: imageUrl,\n  xiaohongshuContent: xiaohongshuContent,\n  date: dateStr,\n  weekday: weekday,\n  title: `快乐小狗日记_${dateStr}_${weekday}`,\n  seed: seed,\n  emailSubject: emailSubject,\n  emailBody: emailBody\n};"
+      },
+      "id": "process-node",
+      "name": "处理数据生成提示词",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.imageUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          }
+        }
+      },
+      "id": "image-node",
+      "name": "生成AI图片（免费）",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [850, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "使用Pollinations.ai免费API，无需注册，超时设为120秒"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 从处理数据节点获取所有信息\nconst previousData = $('处理数据生成提示词').first().json;\n\n// 保留二进制数据并合并JSON数据\nreturn {\n  json: {\n    ...previousData\n  },\n  binary: $input.item.binary\n};"
+      },
+      "id": "merge-data-node",
+      "name": "合并数据",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "18201143382@163.com",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailBody }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "gmail-send-node",
+      "name": "Gmail发送邮件",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1250, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-credentials",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "每日8点触发": {
+      "main": [
+        [
+          {
+            "node": "获取今日金句",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取今日金句": {
+      "main": [
+        [
+          {
+            "node": "处理数据生成提示词",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理数据生成提示词": {
+      "main": [
+        [
+          {
+            "node": "生成AI图片（免费）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成AI图片（免费）": {
+      "main": [
+        [
+          {
+            "node": "合并数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "合并数据": {
+      "main": [
+        [
+          {
+            "node": "Gmail发送邮件",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Shanghai",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "tags": [],
+  "triggerCount": 1
+}
